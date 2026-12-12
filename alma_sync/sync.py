@@ -125,7 +125,7 @@ def main():
     )
     for f in failures:
         log(f"ERROR: could not write to Notion: {f}")
-    log(f"Sync complete: {created} created, {updated} updated, {len(failures)} failed in Notion (of {len(assignments)} scraped). Nothing is ever deleted.")
+    log(f"Sync complete: {created} created, {updated} updated, {len(failures)} failed in Notion (of {len(assignments)} scraped). Alma assignments are never deleted.")
     if failures:
         notify("Alma Sync", f"{len(failures)} assignment(s) failed to reach Notion. See sync.log.")
 
@@ -137,9 +137,10 @@ def main():
 def sync_tasks(config):
     """Your own tasks from the Alma+ extension -> Notion and Google Calendar.
 
-    Same rules as Alma assignments: matched by ID so reruns update in place,
-    never deleted, and only recent and upcoming ones are sent.
+    Matched by ID so reruns update in place, and only recent and upcoming ones
+    are sent. Tasks deleted in Alma+ are removed from both.
     """
+    remove_deleted_tasks(config)
     tasks = tasks_bridge.load_tasks()
     min_due = date.today() - timedelta(days=3)
     tasks = [t for t in tasks if (t.end or t.due) >= min_due]
@@ -156,6 +157,36 @@ def sync_tasks(config):
     except Exception as e:
         log(f"ERROR: tasks to Notion failed: {type(e).__name__}: {e}")
     sync_google_calendar(config, tasks, label="Tasks to Google Calendar")
+
+
+def remove_deleted_tasks(config):
+    """Tasks deleted in Alma+: Notion row to the trash, Google Calendar event removed.
+    Skipped if the task list is missing or empty, so a fresh or broken Chrome
+    profile can't wipe everything."""
+    current = tasks_bridge.current_task_ids()
+    if current is None:
+        log("Tasks cleanup: skipped (task list missing or empty).")
+        return
+    try:
+        token = notion_store.get_token()
+        removed, failures = notion_store.trash_deleted_tasks(token, config["notion_database_id"], current)
+    except Exception as e:
+        log(f"ERROR: tasks cleanup in Notion failed: {type(e).__name__}: {e}")
+        return
+    for f in failures:
+        log(f"ERROR: could not remove deleted task from Notion: {f}")
+    if not removed:
+        return
+    log(f"Tasks cleanup: moved {len(removed)} deleted task(s) to Notion's trash.")
+    calendar_id = config.get("google_calendar_id")
+    if google_store.is_configured(calendar_id):
+        try:
+            deleted, g_failures = google_store.delete_events(calendar_id, removed)
+            for f in g_failures:
+                log(f"ERROR: could not remove deleted task from Google Calendar: {f}")
+            log(f"Tasks cleanup: removed {deleted} event(s) from Google Calendar.")
+        except Exception as e:
+            log(f"ERROR: tasks cleanup in Google Calendar failed: {type(e).__name__}: {e}")
 
 
 def sync_google_calendar(config, assignments, label="Google Calendar"):

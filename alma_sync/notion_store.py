@@ -1,8 +1,9 @@
 """Upserts Alma assignments into a Notion database through Notion's REST API.
 
 Assignments are matched on the "Alma Assignment ID" property, so reruns update
-existing rows instead of duplicating them. Rows are never deleted, and the
-"Done" checkbox is only set when a row is first created.
+existing rows instead of duplicating them. Alma assignment rows are never
+deleted; rows for your own tasks are moved to Notion's trash once the task is
+deleted in Alma+. The "Done" checkbox is only set when a row is first created.
 """
 import json
 import os
@@ -120,3 +121,19 @@ def upsert_assignments(token: str, database_id: str, assignments, period_times: 
             failures.append(f"{a.class_name}: {a.name} ({e})")
         time.sleep(0.35)
     return created, updated, failures
+
+
+def trash_deleted_tasks(token: str, database_id: str, current_ids: set[str]) -> tuple[list[str], list[str]]:
+    """Moves rows of your own tasks ("task..." IDs) that are no longer in Alma+ to
+    Notion's trash (restorable from there). Returns (removed_ids, failures)."""
+    removed, failures = [], []
+    for alma_id, page_id in _existing_pages(token, database_id).items():
+        if not alma_id.startswith("task") or alma_id in current_ids:
+            continue
+        try:
+            _request(token, "PATCH", f"/pages/{page_id}", {"archived": True})
+            removed.append(alma_id)
+        except RuntimeError as e:
+            failures.append(f"{alma_id} ({e})")
+        time.sleep(0.35)
+    return removed, failures

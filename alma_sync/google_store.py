@@ -6,7 +6,8 @@ shared with the service account's email. Events use the calendar's default
 reminders, which are set by the user in Google Calendar settings.
 
 Each event's ID is derived from the Alma assignment ID, so reruns update the same
-event instead of duplicating it. Events are never deleted.
+event instead of duplicating it. Alma assignment events are never deleted;
+events for your own tasks are removed once the task is deleted in Alma+.
 """
 import time
 from datetime import date, timedelta
@@ -107,3 +108,22 @@ def upsert_assignments(calendar_id: str, assignments, period_times: dict) -> tup
             failures.append(f"{a.class_name}: {a.name} ({e})")
         time.sleep(0.2)
     return created, updated, failures
+
+
+def delete_events(calendar_id: str, alma_ids) -> tuple[int, list[str]]:
+    """Removes the events for these IDs (deleted tasks). Already-gone events count
+    as done. Returns (deleted, failures)."""
+    session = _session()
+    base = f"{API}/calendars/{calendar_id}/events"
+    deleted, failures = 0, []
+    for alma_id in alma_ids:
+        try:
+            resp = _call(session, "DELETE", f"{base}/{_event_id(alma_id)}")
+            if resp.status_code in (200, 204):
+                deleted += 1
+            elif resp.status_code not in (404, 410):
+                raise RuntimeError(f"{resp.status_code} {resp.text[:300]}")
+        except RuntimeError as e:
+            failures.append(f"{alma_id} ({e})")
+        time.sleep(0.2)
+    return deleted, failures

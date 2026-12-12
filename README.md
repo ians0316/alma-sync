@@ -96,7 +96,7 @@ Alma class pages
 
 - New assignments appear automatically, and changed due dates update in place.
 - Each assignment sits at its real class period time instead of an all-day block.
-- Past assignments stay as a record. The sync **never deletes** anything from Notion or Google Calendar.
+- Past assignments stay as a record. The sync **never deletes** Alma assignments from Notion or Google Calendar.
 - The Done checkbox in Notion is left alone, so checking off an assignment sticks.
 - Google Calendar sends alerts from its own servers, so synced assignments still alert while the computer sleeps.
 
@@ -104,7 +104,7 @@ Alma class pages
 
 - Tasks you add in the [Alma+](https://github.com/ians0316/alma-plus) Chrome extension also go to Notion and Google Calendar, **within seconds** of adding or editing them.
 - They sit at their class period time like assignments; tasks without a class are all-day, and multi-day tasks span their days. The description goes in the event notes.
-- Like assignments, they're never deleted.
+- Delete a task in Alma+ and it's removed from both too: the Notion row goes to Notion's trash (you can restore it there) and the calendar event is deleted. If the task list ever arrives empty, nothing is removed.
 - One-time setup on macOS: run `./install_task_bridge.sh` in the `alma_sync` folder. The hourly sync includes them too.
 
 ### Gradebook
