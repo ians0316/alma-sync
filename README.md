@@ -175,6 +175,26 @@ windows/
   requirements.txt              Python packages for Windows
 ```
 
+## Troubleshooting
+
+Run these commands from the folder containing `sync.py`. On Windows use
+`python` in place of `python3` (see [Windows setup](WINDOWS_SETUP.md)).
+
+- **Alma asks you to sign in again.** If your password changed, update it
+  with `python3 sync.py --save-secrets`. Run `python3 sync.py --setup` to
+  sign in again.
+- **Notion rejects the token.** Save the current integration token with
+  `python3 sync.py --save-secrets`. If only one database fails, check that
+  it is shared with that integration and that its ID matches `config.json`.
+- **Google steps are skipped.** Check for `.alma_sync/google-service-account.json`
+  under your home folder. Share the calendar and spreadsheet with the
+  `client_email` in that file. Keep the key private.
+- **A scheduled run is missing.** The computer must be awake to sync. Wake it,
+  reconnect to the network and check the latest timestamp in `.alma_sync/sync.log`
+  in your home folder. If it hasn't caught up, run `python3 sync.py` once.
+
+Remove passwords, keys, tokens and student details before sharing log excerpts.
+
 ## Bugs fixed
 
 - **The To Do list hides things.** Alma's To Do page drops an assignment as soon as it's graded, even on the day it's due. Scraping class pages fixed this, and it also made grades available.
